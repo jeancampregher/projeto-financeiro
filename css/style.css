@@ -494,8 +494,19 @@ td { padding: 14px 16px; font-size: 13px; vertical-align: middle; white-space: n
 ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
 
 /* Type chips */
-.type-pagar { background: var(--red-l); color: var(--red); }
-.type-receber { background: var(--blue-l); color: var(--blue); }
-.type-pago { background: var(--green-l); color: var(--green); }
-.type-salario { background: rgba(16,185,129,.2); color: #34D399; }
-.type-outras_rendas { background: var(--yellow-l); color: var(--yellow); }
+.type-pagar         { background: var(--red-l);                       color: var(--red);     }
+.type-receber       { background: var(--blue-l);                      color: var(--blue);    }
+.type-pago          { background: var(--green-l);                     color: var(--green);   }
+.type-salario       { background: rgba(245,158,11,.15);               color: var(--yellow);  }
+.type-outras_rendas { background: rgba(16,185,129,.15);               color: #34D399;        }
+
+/* Btn Salário */
+.btn-salary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 16px; border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #D97706, var(--yellow)); color: #fff;
+  font-size: 13px; font-weight: 600; transition: all var(--transition);
+  box-shadow: 0 4px 14px rgba(245,158,11,.3);
+}
+.btn-salary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(245,158,11,.45); }
+.btn-salary:active { transform: translateY(0); }

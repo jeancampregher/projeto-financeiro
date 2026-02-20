@@ -21,8 +21,34 @@ const Utils = (() => {
     return new Date(y, m - 1, d);
   }
 
+  /**
+   * Calcula o status efetivo de um lançamento:
+   * - 'deduzido' → despesas quitadas (type=pagar marcado pago, ou type=pago)
+   * - 'recebido' → receitas recebidas (receber, salario, outras_rendas)
+   * - 'atrasado' → aberto com vencimento passado (só despesas)
+   * - 'aberto'   → ainda pendente
+   */
   function calcStatus(tx) {
-    if (tx.status === 'pago' || tx.status === 'recebido') return tx.status;
+    // Status já finalizado armazenado explicitamente
+    if (tx.status === 'deduzido') return 'deduzido';
+    if (tx.status === 'recebido') return 'recebido';
+    // Legado: 'pago' → 'deduzido' para despesas, 'recebido' para receitas
+    if (tx.status === 'pago') {
+      return isExpenseType(tx.type) || tx.type === 'pago' ? 'deduzido' : 'recebido';
+    }
+
+    // Tipo 'pago' (lançamento manual de despesa já quitada) → sempre deduzido
+    if (tx.type === 'pago') return 'deduzido';
+
+    // Tipos de renda (salario, outras_rendas, receber) → nunca atrasado quando aberto
+    if (isIncomeType(tx.type)) {
+      const today = parseLocalDate(todayStr());
+      const due = parseLocalDate(tx.dueDate);
+      // Receitas vencidas ficam só como 'aberto', não 'atrasado'
+      return 'aberto';
+    }
+
+    // Despesas (pagar): verificar vencimento
     const today = parseLocalDate(todayStr());
     const due = parseLocalDate(tx.dueDate);
     if (!due) return 'aberto';
@@ -31,22 +57,24 @@ const Utils = (() => {
 
   function statusBadge(status) {
     const map = {
-      pago:     { cls: 'badge-green',  label: 'Pago' },
-      recebido: { cls: 'badge-green',  label: 'Recebido' },
-      atrasado: { cls: 'badge-red',    label: 'Atrasado' },
-      aberto:   { cls: 'badge-yellow', label: 'Aberto' },
+      deduzido: { cls: 'badge-purple', label: '✓ Deduzido' },
+      recebido: { cls: 'badge-green',  label: '✓ Recebido' },
+      atrasado: { cls: 'badge-red',    label: '⚑ Atrasado' },
+      aberto:   { cls: 'badge-yellow', label: '● Aberto'   },
+      // Legado
+      pago:     { cls: 'badge-purple', label: '✓ Deduzido' },
     };
     const s = map[status] || { cls: 'badge-gray', label: status };
-    return `<span class="badge ${s.cls}">&#9679; ${s.label}</span>`;
+    return `<span class="badge ${s.cls}">${s.label}</span>`;
   }
 
   function typeBadge(type) {
     const map = {
-      pagar:        { cls: 'type-pagar',        label: 'Pagar' },
-      receber:      { cls: 'type-receber',       label: 'Receber' },
-      pago:         { cls: 'type-pago',          label: 'Pago' },
-      salario:      { cls: 'type-salario',       label: 'Salário' },
-      outras_rendas:{ cls: 'type-outras_rendas', label: 'Outras Rendas' },
+      pagar:         { cls: 'type-pagar',         label: 'Pagar' },
+      receber:       { cls: 'type-receber',        label: 'Receber' },
+      pago:          { cls: 'type-pago',           label: 'Pago (Manual)' },
+      salario:       { cls: 'type-salario',        label: 'Salário' },
+      outras_rendas: { cls: 'type-outras_rendas',  label: 'Outras Rendas' },
     };
     const t = map[type] || { cls: 'badge-gray', label: type };
     return `<span class="badge ${t.cls}">${t.label}</span>`;
@@ -58,13 +86,8 @@ const Utils = (() => {
     return `<span class="resp-chip ${cls}">${r}</span>`;
   }
 
-  function isIncome(type) {
-    return ['receber', 'salario', 'outras_rendas', 'pago'].includes(type);
-    // handled case-by-case below
-  }
-
   function isExpenseType(type) { return type === 'pagar'; }
-  function isIncomeType(type) { return ['receber', 'salario', 'outras_rendas'].includes(type); }
+  function isIncomeType(type)  { return ['receber', 'salario', 'outras_rendas'].includes(type); }
 
   function getMonthYear(dateStr) {
     if (!dateStr) return null;
